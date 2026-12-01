@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vitesse">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffffff">
+<link id="app-icon" rel="apple-touch-icon" href="icon-180.png">
+<title>Vitesse</title>
+<style>
+html,body{touch-action:manipulation;overscroll-behavior:none;height:100dvh;margin:0;padding:0;overflow:hidden}
+body{font-family:-apple-system,sans-serif;text-align:center;padding:calc(env(safe-area-inset-top) + 4px) 8px calc(env(safe-area-inset-bottom) + 6px);background:#121212;color:#fff;transition:background .2s,color .2s;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+body.locked{background:#fff;color:#000}
+.nav{display:flex;gap:6px;background:rgba(255,255,255,.08);padding:4px;border-radius:12px;flex-shrink:0}
+.tab{flex:1;padding:8px;border:none;border-radius:9px;background:transparent;color:#aaa;font-size:14px;font-weight:800}
+.tab.active{background:#2c2c2e;color:#fff}
+body.locked .nav{background:#eee;border:2px solid #000}
+body.locked .tab.active{background:#000;color:#fff}
+.page{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:0}
+.hidden{display:none!important}
+.box{background:rgba(255,255,255,.08);border-radius:18px;padding:8px;flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0;position:relative}
+body.locked .box{background:#fff;border:4px solid #000}
+.top-badge{position:absolute;top:10px;font-size:14px;font-weight:800;background:rgba(255,255,255,.12);padding:4px 9px;border-radius:10px}
+.temp{right:10px}.conso-inst{left:10px}
+body.locked .top-badge{background:#000;color:#fff}
+.spd-c{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#speed{font-size:min(62vw,35vh);font-weight:900;line-height:.82;letter-spacing:-8px;font-variant-numeric:tabular-nums}
+.unit{font-size:17px;color:#aaa;font-weight:800;margin-top:6px}
+body.locked .unit{color:#000}
+#status{font-size:15px;font-weight:900;height:19px;margin-top:3px}
+.stats{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#ccc;padding-top:7px;border-top:1px solid rgba(255,255,255,.15);gap:3px}
+body.locked .stats{color:#000;border-top:2px solid #000}
+.stats div{flex:1}.stats div strong{display:block;font-size:14px;color:#fff;font-weight:800;margin-top:2px}
+body.locked .stats div strong{color:#000}
+.reset{background:#333;color:#fff;border:none;border-radius:9px;padding:9px;font-size:12px;font-weight:800}
+.card{background:rgba(255,255,255,.07);border-radius:14px;padding:6px 8px;display:flex;flex-direction:column;justify-content:center}.card p{margin:0 0 4px;font-size:12px;color:#ddd}
+#page2 .card,.row .card{flex:1}.row{display:flex;gap:6px;flex:1}
+.eco-bar{background:rgba(40,167,69,.18);border:1px solid rgba(40,167,69,.4);border-radius:12px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;flex-shrink:0}
+.eco-btn{background:#28a745;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:800}
+.btns{display:flex;justify-content:center;gap:5px}.step{font-size:15px;font-weight:800;flex:1;height:34px;border:none;border-radius:10px;background:#2c2c2e;color:#fff}
+.tst{background:#3a3a3c;color:#4da3ff;font-size:16px}
+.act{font-size:16px;padding:13px;border:none;border-radius:13px;width:100%;font-weight:800;flex-shrink:0}
+#toggleBtn{background:#007AFF;color:#fff}#toggleBtn.active{background:#FF9500}
+#lockBtn{background:#2c2c2e;color:#ccc;font-size:15px;padding:12px}#lockBtn.active{background:#000;color:#fff;border:2px solid #000}
+.anc-open{background:#1c3d5a;color:#4da3ff;border:1px solid #4da3ff;padding:12px;font-size:15px}
+.conso-open{background:#1b4332;color:#4cd964;border:1px solid #4cd964;padding:12px;font-size:15px}
+.anc-box{background:rgba(255,255,255,.07);border-radius:18px;padding:10px;flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;border:2px solid transparent}
+.anc-box.on{border-color:#007AFF;background:rgba(0,122,255,.12)}
+.anc-box.alarm{border-color:#FF3B30;background:rgba(255,59,48,.25);animation:pulseA .6s infinite alternate}
+@keyframes pulseA{from{background:rgba(255,59,48,.15)}to{background:rgba(255,59,48,.45)}}
+.anc-badge{font-size:13px;font-weight:900;padding:5px 12px;border-radius:20px;background:#2c2c2e;color:#888}
+.anc-box.on .anc-badge{background:#007AFF;color:#fff}.anc-box.alarm .anc-badge{background:#FF3B30;color:#fff}
+#ancSvg{width:min(28vw,110px);height:min(28vw,110px);stroke:#555;transition:stroke .2s,transform .3s}
+.anc-box.on #ancSvg{stroke:#4da3ff;transform:scale(1.06)}.anc-box.alarm #ancSvg{stroke:#FF3B30}
+#ancDist{font-size:min(14vw,54px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.anc-grid{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12);font-size:10px;color:#aaa}
+.anc-grid div{background:rgba(0,0,0,.22);border-radius:8px;padding:4px 2px}
+.anc-grid strong{display:block;font-size:12px;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px}
+#ancBtn{background:#28a745;color:#fff}#ancBtn.active{background:#FF3B30}
+#ancBack,.back-btn{background:#2c2c2e;color:#fff}#ancBack:disabled{opacity:.25;pointer-events:none}
+.raz-tbl{background:#5a1d1d;color:#ff6b6b;border:1px solid #ff6b6b}
+.c-top{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.08);padding:6px 12px;border-radius:12px;flex-shrink:0}
+.c-top strong{font-size:22px;font-weight:900;color:#4da3ff;font-variant-numeric:tabular-nums}
+#cCanvas{width:100%;height:105px;background:rgba(0,0,0,.3);border-radius:12px;flex-shrink:0;display:block}
+.tbl-wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(255,255,255,.05);border-radius:12px;padding:4px;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#1e1e20;color:#aaa;padding:6px 4px;font-size:11px;z-index:2}
+td{padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-weight:700}
+td input{width:74px;background:#2c2c2e;color:#fff;border:1px solid #444;border-radius:7px;padding:5px;text-align:center;font-size:14px;font-weight:800;user-select:text;-webkit-user-select:text}
+td input:focus{outline:none;border-color:#4cd964;background:#1c3d2a}
+body.locked .lockable{opacity:.12;pointer-events:none;filter:grayscale(1)}
+.cap-in{width:100%;box-sizing:border-box;background:#2c2c2e;color:#fff;border:1px solid #444;border-radius:12px;padding:12px;font-size:16px;text-align:center;user-select:text;-webkit-user-select:text;flex-shrink:0}
+#capArrow{width:min(34vw,130px);height:min(34vw,130px);transition:transform .3s}
+#capVal{font-size:min(22vw,88px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.lbl{color:#aaa}.cL{color:#FF3B30}.cR{color:#4cd964}
+body.sun{background:#fff;color:#000}
+body.sun .nav{background:#eee;border:2px solid #000}
+body.sun .tab{color:#333}
+body.sun .tab.active{background:#000;color:#fff}
+body.sun .box{background:#fff;border:4px solid #000}
+body.sun .top-badge{background:#000;color:#fff}
+body.sun .unit{color:#000}
+body.sun .stats{color:#000;border-top:2px solid #000}
+body.sun .stats div strong{color:#000}
+body.sun .card{background:#eee;border:2px solid #000}
+body.sun .card p{color:#000}
+body.sun #tDisp{color:#000!important}
+body.sun .anc-box{background:#fff;border:4px solid #000!important}
+body.sun .anc-badge{background:#000;color:#fff}
+body.sun .anc-grid{border-top:2px solid #000;color:#000}
+body.sun .anc-grid div{background:#eee;border:1px solid #000}
+body.sun .anc-grid strong{color:#000}
+body.sun .lbl{color:#000}
+body.sun .cL{color:#000}
+body.sun .cR{color:#000}
+body.sun #capArrow{stroke:#000}
+body.sun .cap-in{background:#fff;color:#000;border:3px solid #000}
+body.sun .p5btn{background:#000!important;color:#fff!important}
+body.sun .lbl{font-size:12px!important}
+body.sun .anc-grid{font-size:12px}
+body.sun .anc-grid strong{font-size:16px}
+body.sun .anc-grid div{border:2px solid #000}
+</style>
+</head>
+<body class="sun">
+<div class="nav" id="mainNav">
+  <button id="tab1" class="tab active" onclick="showPage(1)">⏱️ Compteur</button>
+  <button id="tab5" class="tab lockable" onclick="showPage(5)">🧭 Cap</button>
+  <button id="tab2" class="tab lockable" onclick="showPage(2)">⚙️ Réglages</button>
+</div>
+<div id="page1" class="page">
+  <div class="box">
+    <div class="top-badge conso-inst" id="instDisp">1.8 L/h • -- L/100</div>
+    <div class="top-badge temp" id="tempDisp">--°C</div>
+    <div class="spd-c"><div id="speed">0</div><div class="unit">km/h</div><div id="status"></div></div>
+    <div class="stats">
+      <div>Maxi<strong id="maxDisp">0</strong></div>
+      <div>Moy.<strong id="avgDisp">0</strong></div>
+      <div>Durée<strong id="timeDisp">0 min</strong></div>
+      <div>Dist.<strong id="distDisp">0.00 km</strong></div>
+      <div>Conso<strong id="fuelDisp">0.00 L</strong></div>
+      <button class="reset lockable" onclick="resetStats()">RAZ</button>
+    </div>
+  </div>
+  <div class="card lockable" style="flex-shrink:0">
+    <p>Consigne : <strong id="tDisp" style="font-size:18px;color:#fff">32</strong> km/h</p>
+    <div class="btns"><button class="step" onclick="chgT(-5)">-5</button><button class="step" onclick="chgT(-1)">-1</button><button class="step" onclick="chgT(1)">+1</button><button class="step" onclick="chgT(5)">+5</button></div>
+  </div>
+  <button id="toggleBtn" class="act lockable" onclick="toggleMon()">Activer l'alerte</button>
+  <button id="lockBtn" class="act" onclick="toggleLock()">🔓 Verrouiller</button>
+</div>
+<div id="page2" class="page hidden lockable">
+  <div class="row">
+    <div class="card"><p>Seuil : <strong>±<span id="tolDisp">1.5</span></strong></p><div class="btns"><button class="step" onclick="chgTol(-0.5)">-0.5</button><button class="step" onclick="chgTol(0.5)">+0.5</button></div></div>
+    <div class="card"><p>Coupure : <strong>±<span id="cutDisp">7.0</span></strong></p><div class="btns"><button class="step" onclick="chgCut(-1)">-1</button><button class="step" onclick="chgCut(1)">+1</button></div></div>
+  </div>
+  <div class="row">
+    <div class="card"><p>Départ : <strong><span id="bpsDisp">1.5</span> bip/s</strong></p><div class="btns"><button class="step" onclick="chgBps(-0.1)">-0.1</button><button class="step" onclick="chgBps(0.1)">+0.1</button></div></div>
+    <div class="card"><p>Continu à : <strong>+<span id="spanDisp">2.5</span> km/h</strong></p><div class="btns"><button class="step" onclick="chgSpan(-0.5)">-0.5</button><button class="step" onclick="chgSpan(0.5)">+0.5</button></div></div>
+  </div>
+  <div class="row">
+    <div class="card"><p>Vol. Aigu : <strong><span id="vFDisp">80</span>%</strong></p><div class="btns"><button class="step" onclick="chgVF(-10)">-10</button><button class="step tst" onclick="testBeep('fast')">🔊</button><button class="step" onclick="chgVF(10)">+10</button></div></div>
+    <div class="card"><p>Vol. Grave : <strong><span id="vSDisp">100</span>%</strong></p><div class="btns"><button class="step" onclick="chgVS(-10)">-10</button><button class="step tst" onclick="testBeep('slow')">🔊</button><button class="step" onclick="chgVS(10)">+10</button></div></div>
+  </div>
+  <button class="act conso-open" onclick="showPage(4)">📈 Courbe Conso</button>
+  <button class="act anc-open" onclick="showPage(3)">⚓ Ancre électronique</button>
+</div>
+<div id="page3" class="page hidden">
+  <div id="ancBox" class="anc-box">
+    <div id="ancBadge" class="anc-badge">⚪ ANCRE DÉSACTIVÉE</div>
+    <svg id="ancSvg" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><line x1="9" y1="9" x2="15" y2="9"/></svg>
+    <div><div style="font-size:11px;color:#aaa;font-weight:700">DISTANCE DU POINT D'ANCRAGE</div><div id="ancDist">-- m</div></div>
+    <div class="anc-grid">
+      <div>Latitude<strong id="ancLat">--</strong></div>
+      <div>Longitude<strong id="ancLon">--</strong></div>
+      <div>Hauteur<strong id="ancAlt">-- m</strong></div>
+      <div>Heure<strong id="ancTime">--:--:--</strong></div>
+      <div style="grid-column:span 2">Vitesse<strong id="ancSpd">0.0 km/h</strong></div>
+    </div>
+  </div>
+  <div class="card" style="flex-shrink:0">
+    <p>Rayon neutre : <strong id="ancRadDisp" style="font-size:17px;color:#4da3ff">15</strong> m</p>
+    <div class="btns"><button class="step" onclick="chgAncRad(-5)">-5</button><button class="step" onclick="chgAncRad(-1)">-1</button><button class="step" onclick="chgAncRad(1)">+1</button><button class="step" onclick="chgAncRad(5)">+5</button></div>
+  </div>
+  <button id="ancBtn" class="act" onclick="toggleAnchor()">⚓ Activer l'ancre</button>
+  <button id="ancBack" class="act" onclick="showPage(2)">← Retour Réglages</button>
+</div>
+<div id="page4" class="page hidden">
+  <div class="c-top" style="gap:6px">
+    <div style="flex:1"><span style="display:block;font-size:10px;color:#aaa;font-weight:800">VITESSE</span><strong id="cSpdDisp">0.0</strong> <span style="font-size:11px;color:#aaa">km/h</span></div>
+    <div style="flex:1"><span style="display:block;font-size:10px;color:#aaa;font-weight:800">RÉGIME</span><strong id="cRpmDisp">--</strong> <span style="font-size:11px;color:#aaa">tr/min</span><span id="cRpmTheo" style="display:block;font-size:10px;color:#888;margin-top:1px">théo. --</span></div>
+    <div style="flex:1"><span style="display:block;font-size:10px;color:#aaa;font-weight:800">CONSO</span><strong id="cLhDisp">0.0</strong> <span style="font-size:11px;color:#aaa">L/h</span></div>
+  </div>
+  <div style="display:flex;gap:6px;flex-shrink:0">
+    <div class="card" style="flex:1">
+      <p>Coef. Conso : <strong id="cPctDisp" style="font-size:16px;color:#4da3ff">100</strong>%</p>
+      <div class="btns" style="gap:4px"><button class="step" style="font-size:13px" onclick="chgCPct(-5)">-5</button><button class="step" style="font-size:13px" onclick="chgCPct(-1)">-1</button><button class="step" style="font-size:13px" onclick="chgCPct(1)">+1</button><button class="step" style="font-size:13px" onclick="chgCPct(5)">+5</button></div>
+    </div>
+    <div class="card" style="flex:1">
+      <p>Coef. Régime : <strong id="rPctDisp" style="font-size:16px;color:#4da3ff">100</strong>%</p>
+      <div class="btns" style="gap:4px"><button class="step" style="font-size:13px" onclick="chgRPct(-5)">-5</button><button class="step" style="font-size:13px" onclick="chgRPct(-1)">-1</button><button class="step" style="font-size:13px" onclick="chgRPct(1)">+1</button><button class="step" style="font-size:13px" onclick="chgRPct(5)">+5</button></div>
+    </div>
+  </div>
+  <div class="eco-bar"><span>🌱 Vitesse Éco : <strong id="ecoDisp" style="color:#4cd964;font-size:14px">35.4 km/h (36.0 L/100)</strong></span><button class="eco-btn" onclick="applyEco()">Appliquer</button></div>
+  <canvas id="cCanvas"></canvas>
+  <div class="tbl-wrap"><table><thead><tr><th>tr/min</th><th>Conso (L/h)</th><th>Vitesse (km/h)</th></tr></thead><tbody id="rpmBody"></tbody></table></div>
+  <div style="display:flex;gap:6px;flex-shrink:0">
+    <button class="act raz-tbl" style="flex:1;padding:11px;font-size:14px" onclick="resetTable()">🗑️ RAZ Tableau</button>
+    <button class="act back-btn" style="flex:1;padding:11px;font-size:14px" onclick="showPage(2)">← Retour Réglages</button>
+  </div>
+</div>
+<div id="page5" class="page hidden lockable">
+  <div class="anc-box" style="border-color:transparent">
+    <div id="capBadge" class="anc-badge">Aucune destination</div>
+    <div style="width:100%;display:flex;align-items:center;justify-content:space-between">
+      <div style="flex:1"><div id="capGauche" class="cL" style="font-size:min(13vw,52px);font-weight:900;line-height:1;min-height:1em;font-variant-numeric:tabular-nums"></div><div class="lbl" style="font-size:10px;font-weight:700;margin-top:2px">BÂBORD</div></div>
+      <svg id="capArrow" viewBox="0 0 24 24" fill="none" stroke="#4da3ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="21" x2="12" y2="4"/><polyline points="5 11 12 4 19 11"/></svg>
+      <div style="flex:1"><div id="capDroite" class="cR" style="font-size:min(13vw,52px);font-weight:900;line-height:1;min-height:1em;font-variant-numeric:tabular-nums"></div><div class="lbl" style="font-size:10px;font-weight:700;margin-top:2px">TRIBORD</div></div>
+    </div>
+    <div><div class="lbl" style="font-size:11px;font-weight:700">CAP À TENIR (VRAI)</div><div id="capVal">--°</div></div>
+    <div class="anc-grid">
+      <div>Distance<strong id="capKm">-- km</strong></div>
+      <div>Milles<strong id="capNm">-- NM</strong></div>
+      <div>Arrivée<strong id="capEta">--:--</strong></div>
+      <div>Vitesse<strong id="capSpd">-- km/h</strong></div>
+      <div>Conso<strong id="capLh">-- L/h</strong></div>
+      <div>Essence<strong id="capL">-- L</strong></div>
+      <div style="grid-column:span 3">Cap actuel<strong id="capHdg">--</strong></div>
+    </div>
+  </div>
+  <input id="capIn" class="cap-in" type="text" placeholder="Collez : 45.7640, 4.8357">
+  <div style="display:flex;gap:6px;flex-shrink:0">
+    <button class="act p5btn" style="flex:2;background:#28a745;color:#fff" onclick="setDest()">✔ Aller là</button>
+    <button class="act p5btn" style="flex:1;background:#5a1d1d;color:#ff6b6b" onclick="clearDest()">✖</button>
+  </div>
+</div>
+<script>
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+(()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#007AFF');g.addColorStop(1,'#121212');x.fillStyle=g;x.fillRect(0,0,180,180);x.beginPath();x.arc(90,95,55,Math.PI*.8,Math.PI*2.2);x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.stroke();x.beginPath();x.moveTo(90,95);x.lineTo(125,65);x.strokeStyle='#FF3B30';x.lineWidth=8;x.stroke();document.getElementById('app-icon').href=c.toDataURL()})();
+let target=parseFloat(localStorage.getItem('target'))||32,tol=parseFloat(localStorage.getItem('tol'))||1.5,cut=parseFloat(localStorage.getItem('cut'))||7,bps=parseFloat(localStorage.getItem('bps'))||1.5,span=parseFloat(localStorage.getItem('span'))||2.5,volF=parseInt(localStorage.getItem('volF'))||80,volS=parseInt(localStorage.getItem('volS'))||100,cPct=parseInt(localStorage.getItem('cPct'))||100,ecoSpd=35.4,maxSpeed=0,mon=false,lastBeep=0,wake=null,alertType=null,curExc=0,contOsc=null,contGain=null,spdSum=0,spdCnt=0,totDist=0,totFuel=0,lastPos=null,currGps=null,locked=false,moveMs=0,lastTick=null,currSpd=0,lastTemp=0,ancOn=false,ancPos=null,ancRad=parseInt(localStorage.getItem('ancRad'))||15,ancAlarm=false,lastAncBeep=0;
+function hap(){if('vibrate' in navigator&&!ancAlarm)navigator.vibrate(25)}
+document.addEventListener('click',e=>{if(e.target.closest('button'))hap()},true);
+function makeDefRows(){return new Array(new Array(0,1.8,0),new Array(500,1.8,0),new Array(1000,1.8,5.6),new Array(1500,2.6,7.5),new Array(2000,4.5,9.0),new Array(2500,7.5,11.0),new Array(3000,9.1,24.0),new Array(3500,11.4,31.5),new Array(4000,14.9,41.0),new Array(4500,18.1,48.0),new Array(5000,23.2,55.5),new Array(5500,28.0,63.0),new Array(6000,35.0,68.5),new Array(6500,38.0,72.0),new Array(7000,50.0,74.0))}
+if(localStorage.getItem('rpmVer')!=='2'){localStorage.removeItem('rpmRows');localStorage.setItem('rpmVer','2')}
+let rpmRows=JSON.parse(localStorage.getItem('rpmRows')||'null')||makeDefRows(),px=new Array(),py=new Array(),spl={dx:new Array(),t:new Array()};
+function rebuildCurve(){
+  const valid=rpmRows.filter(r=>r.at(1)>0&&r.at(2)>0).map(r=>({x:r.at(2),y:r.at(1)})).sort((a,b)=>a.x-b.x),uniq=new Array();
+  for(const pt of valid){if(!uniq.length||pt.x>uniq.at(-1).x+.05)uniq.push(pt);else uniq.at(-1).y=pt.y}
+  if(!uniq.length)uniq.push({x:5.6,y:1.8});
+  px=uniq.map(p=>p.x);py=uniq.map(p=>p.y);
+  const n=px.length,dx=new Array(Math.max(0,n-1)),dy=new Array(Math.max(0,n-1)),m=new Array(Math.max(0,n-1)),t=new Array(n).fill(0);
+  if(n>1){for(let i=0;i<n-1;i++){dx[i]=px[i+1]-px[i];dy[i]=py[i+1]-py[i];m[i]=dy[i]/dx[i]}t.splice(0,n-1,...m);t[n-1]=m[n-2];for(let i=1;i<n-1;i++){if(m[i-1]*m[i]<=0)t[i]=0;else{const w1=2*dx[i]+dx[i-1],w2=dx[i]+2*dx[i-1];t[i]=(w1+w2)/(w1/m[i-1]+w2/m[i])}}}
+  spl={dx,t};updateConsoUI(currSpd);updateEco();drawChart();
+}
+function getLh(s){if(s<1&&rpmRows.at(0)&&rpmRows.at(0).at(1)>0)return rpmRows.at(0).at(1)*(cPct/100);s=effSpd(s);const n=px.length;if(!n)return 0;let base;if(n===1||s<=px.at(0))base=py.at(0);else if(s>=px[n-1])base=py[n-1];else{let i=0;while(i<n-2&&s>px[i+1])i++;const h=spl.dx[i],u=(s-px[i])/h,u2=u*u,u3=u2*u;base=(2*u3-3*u2+1)*py[i]+(u3-2*u2+u)*h*spl.t[i]+(-2*u3+3*u2)*py[i+1]+(u3-u2)*h*spl.t[i+1]}return base*(cPct/100)}
+function drawChart(){
+  const cv=document.getElementById('cCanvas');if(!cv||cv.offsetParent===null)return;
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(px.length<1)return;
+  const maxX=Math.max(70,px[px.length-1]*1.05),maxY=Math.max(40,Math.max(...py)*(cPct/100)*1.15),padL=28,padR=10,padT=10,padB=18,gw=w-padL-padR,gh=h-padT-padB;
+  ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1;ctx.font='10px -apple-system';ctx.fillStyle='#888';
+  for(let g=0;g<=2;g++){const y=padT+gh*(1-g/2);ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+gw,y);ctx.stroke();ctx.fillText(Math.round(maxY*g/2)+'L',2,y+3)}
+  ctx.beginPath();ctx.strokeStyle='#4da3ff';ctx.lineWidth=2.5;
+  for(let x=0;x<=gw;x+=2){const s=x/gw*maxX,y=padT+gh*(1-Math.min(1,getLh(s)/maxY));if(x===0)ctx.moveTo(padL+x,y);else ctx.lineTo(padL+x,y)}
+  ctx.stroke();ctx.fillStyle='#fff';
+  for(let i=0;i<px.length;i++){const x=padL+(px[i]/maxX)*gw,y=padT+gh*(1-Math.min(1,(py[i]*cPct/100)/maxY));ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill()}
+  const ex=padL+(ecoSpd/maxX)*gw,ey=padT+gh*(1-Math.min(1,getLh(ecoSpd)/maxY));ctx.fillStyle='#4cd964';ctx.beginPath();ctx.arc(ex,ey,5,0,Math.PI*2);ctx.fill();
+}
+function buildTable(){const tb=document.getElementById('rpmBody');tb.innerHTML='';rpmRows.forEach((r,idx)=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${r.at(0)}</td><td><input type="number" step="0.1" min="0" max="200" value="${r.at(1)?r.at(1).toFixed(1):''}" placeholder="--" onchange="updRow(${idx},1,this)"></td><td><input type="number" step="0.1" min="0" max="250" value="${r.at(2)?r.at(2).toFixed(1):''}" placeholder="--" onchange="updRow(${idx},2,this)"></td>`;tb.appendChild(tr)})}
+function updRow(idx,col,el){const v=Math.max(0,Math.round((parseFloat(el.value)||0)*10)/10);rpmRows[idx][col]=v;el.value=v?v.toFixed(1):'';localStorage.setItem('rpmRows',JSON.stringify(rpmRows));rebuildCurve()}
+function resetTable(){if(!confirm("Réinitialiser tout le tableau aux valeurs d'origine ?"))return;rpmRows=makeDefRows();localStorage.removeItem('rpmRows');buildTable();rebuildCurve()}
+let rPct=parseInt(localStorage.getItem('rPct'))||100;
+document.getElementById('rPctDisp').innerText=rPct;
+function chgRPct(d){rPct=Math.max(50,Math.min(150,rPct+d));document.getElementById('rPctDisp').innerText=rPct;localStorage.setItem('rPct',rPct);updateConsoUI(currSpd);updateEco();drawChart()}
+function rpmPts(){return rpmRows.filter(r=>r.at(2)>0).map(r=>({s:r.at(2),r:r.at(0)})).sort((a,b)=>a.s-b.s)}
+function rpmRaw(s,p){if(s<=p[0].s)return p[0].r;if(s>=p.at(-1).s)return p.at(-1).r;let i=0;while(i<p.length-2&&s>p[i+1].s)i++;return p[i].r+(p[i+1].r-p[i].r)*(s-p[i].s)/(p[i+1].s-p[i].s)}
+function spdAtRpm(r,p){if(r<=p[0].r)return p[0].s;if(r>=p.at(-1).r)return p.at(-1).s;let i=0;while(i<p.length-2&&r>p[i+1].r)i++;const d=p[i+1].r-p[i].r;return d>0?p[i].s+(p[i+1].s-p[i].s)*(r-p[i].r)/d:p[i].s}
+function effSpd(s){if(rPct===100)return s;const p=rpmPts();if(p.length<2)return s;return spdAtRpm(rpmRaw(s,p)*rPct/100,p)}
+function rpmFromSpd(s){const p=rpmPts();if(!p.length||s<1)return '--';return String(Math.round(rpmRaw(s,p)*rPct/1000)*10)}
+function updateConsoUI(s){const lh=getLh(s),l100=s>=2?(lh/s*100).toFixed(1):'--';document.getElementById('instDisp').innerText=`${lh.toFixed(1)} L/h • ${l100} L/100`;const eL=document.getElementById('cLhDisp'),eR=document.getElementById('cRpmDisp');if(eL)eL.innerText=lh.toFixed(1);if(eR)eR.innerText=rpmFromSpd(s);const eT=document.getElementById('cRpmTheo');if(eT){const q=rpmPts();eT.innerText='théo. '+((!q.length||s<1)?'--':Math.round(rpmRaw(s,q)/10)*10)}}
+function updateEco(){if(!px.length)return;let maxS=px[px.length-1],minS=maxS>20.1?Math.max(20.1,px.at(0)):Math.max(5,px.at(0)),bestS=minS,bestL=999;for(let s=minS;s<=maxS;s+=.1){const l=getLh(s)/s*100;if(l<bestL){bestL=l;bestS=s}}ecoSpd=Math.round(bestS*10)/10;const l100=bestL<999?bestL.toFixed(1):'--';document.getElementById('ecoDisp').innerText=`${ecoSpd.toFixed(1)} km/h (${l100} L/100)`}
+function applyEco(){target=ecoSpd;document.getElementById('tDisp').innerText=target;localStorage.setItem('target',target);showPage(1)}
+function chgCPct(d){cPct=Math.max(20,Math.min(300,cPct+d));document.getElementById('cPctDisp').innerText=cPct;localStorage.setItem('cPct',cPct);updateConsoUI(currSpd);updateEco();drawChart()}
+function showPage(p){if(ancOn&&p!==3)return;[1,2,3,4,5].forEach(i=>document.getElementById('page'+i).classList.toggle('hidden',p!==i));document.getElementById('mainNav').classList.toggle('hidden',p===3||p===4);document.getElementById('tab1').classList.toggle('active',p===1);document.getElementById('tab2').classList.toggle('active',p===2);document.getElementById('tab5').classList.toggle('active',p===5);document.body.classList.toggle('sun',p===1||p===5);if(p===4)setTimeout(drawChart,20)}
+document.getElementById('tDisp').innerText=target;document.getElementById('tolDisp').innerText=tol.toFixed(1);document.getElementById('cutDisp').innerText=cut.toFixed(1);document.getElementById('bpsDisp').innerText=bps.toFixed(1);document.getElementById('spanDisp').innerText=span.toFixed(1);document.getElementById('vFDisp').innerText=volF;document.getElementById('vSDisp').innerText=volS;document.getElementById('ancRadDisp').innerText=ancRad;document.getElementById('cPctDisp').innerText=cPct;
+buildTable();rebuildCurve();
+const ctxA=new(window.AudioContext||window.webkitAudioContext)();
+function chgT(d){target=Math.max(5,Math.min(200,Math.round((target+d)*10)/10));document.getElementById('tDisp').innerText=target;localStorage.setItem('target',target)}
+function chgTol(d){tol=Math.max(.5,Math.min(cut-.5,Math.round((tol+d)*10)/10));document.getElementById('tolDisp').innerText=tol.toFixed(1);localStorage.setItem('tol',tol)}
+function chgCut(d){cut=Math.max(tol+1,Math.min(30,cut+d));document.getElementById('cutDisp').innerText=cut.toFixed(1);localStorage.setItem('cut',cut)}
+function chgBps(d){bps=Math.max(.1,Math.min(10,Math.round((bps+d)*10)/10));document.getElementById('bpsDisp').innerText=bps.toFixed(1);localStorage.setItem('bps',bps)}
+function chgSpan(d){span=Math.max(.5,Math.min(20,Math.round((span+d)*10)/10));document.getElementById('spanDisp').innerText=span.toFixed(1);localStorage.setItem('span',span)}
+function chgVF(d){volF=Math.max(10,Math.min(100,volF+d));document.getElementById('vFDisp').innerText=volF;localStorage.setItem('volF',volF);testBeep('fast')}
+function chgVS(d){volS=Math.max(10,Math.min(100,volS+d));document.getElementById('vSDisp').innerText=volS;localStorage.setItem('volS',volS);testBeep('slow')}
+function chgAncRad(d){ancRad=Math.max(2,Math.min(500,ancRad+d));document.getElementById('ancRadDisp').innerText=ancRad;localStorage.setItem('ancRad',ancRad)}
+function playPulse(type,dur=.06){if(ctxA.state==='suspended')ctxA.resume();const o=ctxA.createOscillator(),g=ctxA.createGain();o.type=type==='fast'?'triangle':'sawtooth';o.frequency.setValueAtTime(type==='fast'?980:460,ctxA.currentTime);g.gain.setValueAtTime((type==='fast'?volF:volS)/100,ctxA.currentTime);o.connect(g);g.connect(ctxA.destination);o.start();o.stop(ctxA.currentTime+dur)}
+function playAncBeep(){if(ctxA.state==='suspended')ctxA.resume();if('vibrate' in navigator)navigator.vibrate(180);const o=ctxA.createOscillator(),g=ctxA.createGain();o.type='square';o.frequency.setValueAtTime(1250,ctxA.currentTime);g.gain.setValueAtTime(1,ctxA.currentTime);o.connect(g);g.connect(ctxA.destination);o.start();o.stop(ctxA.currentTime+.14)}
+function testBeep(type){playPulse(type,.12)}
+function resetStats(){maxSpeed=0;spdSum=0;spdCnt=0;totDist=0;totFuel=0;lastPos=null;moveMs=0;lastTick=null;document.getElementById('maxDisp').innerText='0';document.getElementById('avgDisp').innerText='0';document.getElementById('timeDisp').innerText='0 min';document.getElementById('distDisp').innerText='0.00 km';document.getElementById('fuelDisp').innerText='0.00 L'}
+function toggleLock(){locked=!locked;if(locked)showPage(1);document.body.classList.toggle('locked',locked);const b=document.getElementById('lockBtn');b.innerText=locked?"🔒 Verrouillé":"🔓 Verrouiller";b.classList.toggle('active',locked)}
+function getDist(a,b,c,d){const R=6371,e=(c-a)*Math.PI/180,f=(d-b)*Math.PI/180,g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g))}
+async function updateTemp(lat,lon){const n=Date.now();if(n-lastTemp<300000)return;lastTemp=n;try{const h=new Array('api','open-meteo','com').join('.');const u='https:'+String.fromCharCode(47,47)+h+'/v1/forecast?latitude='+lat+'&longitude='+lon+'&current_weather=true';const r=await fetch(u);const d=await r.json();if(d&&d.current_weather)document.getElementById('tempDisp').innerText=Math.round(d.current_weather.temperature)+'°C'}catch(e){lastTemp=n-240000}}
+async function keepAwake(){if('wakeLock' in navigator&&!wake){try{wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>{wake=null}}catch(e){}}}
+keepAwake();document.addEventListener('touchstart',keepAwake,{passive:true});document.addEventListener('click',keepAwake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+let nsVid=null;
+function noSleepOn(){
+  if(!nsVid){nsVid=document.createElement('video');nsVid.setAttribute('playsinline','');nsVid.setAttribute('webkit-playsinline','');nsVid.setAttribute('muted','');nsVid.muted=true;nsVid.setAttribute('loop','');nsVid.setAttribute('title','Écran allumé');
+    nsVid.addEventListener('timeupdate',()=>{if(nsVid.currentTime>.5)nsVid.currentTime=Math.random()});
+    nsVid.src='data:video/mp4;base64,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'}
+  if(nsVid.paused){const pr=nsVid.play();if(pr&&pr.catch)pr.catch(()=>{})}
+}
+['touchend','click'].forEach(ev=>document.addEventListener(ev,noSleepOn,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')noSleepOn()});
+setInterval(()=>{if(document.visibilityState==='visible'){keepAwake();if(nsVid&&nsVid.paused)noSleepOn()}},5000);
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+function toggleAnchor(){if(ctxA.state==='suspended')ctxA.resume();if(!ancOn){if(!currGps)return alert("Attente du signal GPS...");ancOn=true;ancPos={lat:currGps.lat,lon:currGps.lon};ancAlarm=false;document.getElementById('ancBox').classList.add('on');document.getElementById('ancBadge').innerText="🔵 ANCRE ACTIVÉE";document.getElementById('ancDist').innerText="0 m";document.getElementById('ancBtn').innerText="Désactiver l'ancre";document.getElementById('ancBtn').classList.add('active');document.getElementById('ancBack').disabled=true}else{ancOn=false;ancPos=null;ancAlarm=false;if('vibrate' in navigator)navigator.vibrate(0);const bx=document.getElementById('ancBox');bx.classList.remove('on','alarm');document.getElementById('ancBadge').innerText="⚪ ANCRE DÉSACTIVÉE";document.getElementById('ancDist').innerText="-- m";document.getElementById('ancBtn').innerText="⚓ Activer l'ancre";document.getElementById('ancBtn').classList.remove('active');document.getElementById('ancBack').disabled=false}}
+setInterval(()=>{const n=Date.now();document.getElementById('ancTime').innerText=new Date(n).toLocaleTimeString('fr-FR');if(lastTick){const dt=n-lastTick;totFuel+=getLh(currSpd)*(dt/3600000);document.getElementById('fuelDisp').innerText=totFuel.toFixed(2)+' L';if(currSpd>=10){moveMs+=dt;document.getElementById('timeDisp').innerText=Math.floor(moveMs/60000)+' min'}}lastTick=n},1000);
+function stopCont(){if(contOsc){try{contOsc.stop()}catch(e){}contOsc=null;contGain=null}}
+setInterval(()=>{const n=Date.now();if(ancOn&&ancAlarm){if(n-lastAncBeep>=260){lastAncBeep=n;playAncBeep()}}if(!mon||!alertType){stopCont();return}const freq=alertType==='fast'?980:460,typ=alertType==='fast'?'triangle':'sawtooth',vol=(alertType==='fast'?volF:volS)/100;if(curExc>=span){if(!contOsc){contOsc=ctxA.createOscillator();contGain=ctxA.createGain();contOsc.type=typ;contOsc.frequency.setValueAtTime(freq,ctxA.currentTime);contGain.gain.setValueAtTime(vol,ctxA.currentTime);contOsc.connect(contGain);contGain.connect(ctxA.destination);contOsc.start()}else{if(contOsc.frequency.value!==freq){contOsc.type=typ;contOsc.frequency.setValueAtTime(freq,ctxA.currentTime)}contGain.gain.setValueAtTime(vol,ctxA.currentTime)}}else{stopCont();const curBps=bps+(12-bps)*(curExc/span),intv=1000/curBps;if(n-lastBeep>=intv){lastBeep=n;playPulse(alertType,.06)}}},25);
+function toggleMon(){if(ctxA.state==='suspended')ctxA.resume();mon=!mon;const b=document.getElementById('toggleBtn');b.innerText=mon?"Arrêter la surveillance":"Activer l'alerte";b.classList.toggle('active',mon);if(!mon)clearAll()}
+function clearAll(){alertType=null;curExc=0;stopCont();document.getElementById('status').innerText=""}
+let dest=JSON.parse(localStorage.getItem('dest')||'null'),curHdg=null;
+if(dest)document.getElementById('capIn').value=dest.lat+', '+dest.lon;
+function rhumb(a,b,c,d){const r=Math.PI/180,p1=a*r,p2=c*r;let dl=(d-b)*r;if(Math.abs(dl)>Math.PI)dl-=Math.sign(dl)*2*Math.PI;const dp=Math.log(Math.tan(Math.PI/4+p2/2)/Math.tan(Math.PI/4+p1/2));return(Math.atan2(dl,dp)/r+360)%360}
+function setDest(){const m=document.getElementById('capIn').value.match(/-?\d+(?:\.\d+)?/g);if(!m||m.length<2)return alert("Collez les coordonnées Google Maps, ex : 45.7640, 4.8357");const la=+m[0],lo=+m[1];if(Math.abs(la)>90||Math.abs(lo)>180)return alert("Coordonnées invalides");dest={lat:la,lon:lo};localStorage.setItem('dest',JSON.stringify(dest));updateCap()}
+function clearDest(){dest=null;localStorage.removeItem('dest');document.getElementById('capIn').value='';updateCap()}
+function updateCap(){
+  const $=id=>document.getElementById(id),bd=$('capBadge');
+  if(!dest||!currGps){bd.innerText=!dest?'Aucune destination':'Attente du GPS...';$('capVal').innerText='--°';$('capKm').innerText='-- km';$('capNm').innerText='-- NM';$('capEta').innerText='--:--';$('capHdg').innerText='--';$('capGauche').innerText='';$('capDroite').innerText='';$('capSpd').innerText='-- km/h';$('capLh').innerText='-- L/h';$('capL').innerText='-- L';$('capArrow').style.transform='none';return}
+  const km=getDist(currGps.lat,currGps.lon,dest.lat,dest.lon),brg=rhumb(currGps.lat,currGps.lon,dest.lat,dest.lon),moving=curHdg!==null&&currSpd>=3;
+  $('capVal').innerText=Math.round(brg)+'°';$('capKm').innerText=km<1?Math.round(km*1000)+' m':km.toFixed(2)+' km';$('capNm').innerText=(km/1.852).toFixed(2)+' NM';
+  $('capHdg').innerText=moving?Math.round(curHdg)+'°':'--';
+  $('capSpd').innerText=currSpd.toFixed(1)+' km/h';$('capLh').innerText=getLh(currSpd).toFixed(1)+' L/h';
+  const sr=currSpd>=3?currSpd:target;$('capL').innerText=(currSpd>=3?'':'~')+(getLh(sr)*km/sr).toFixed(1)+' L';
+  let rel=brg;
+  $('capGauche').innerText='';$('capDroite').innerText='';
+  if(moving){const e=((brg-curHdg+540)%360)-180,a=Math.abs(Math.round(e));rel=e;if(a<3){$('capGauche').innerText='✔';$('capDroite').innerText='✔'}else if(e>0)$('capDroite').innerText=a+'°';else $('capGauche').innerText=a+'°'}
+  $('capArrow').style.transform=`rotate(${rel}deg)`;
+  if(km<0.03){bd.innerText='🏁 ARRIVÉ';$('capEta').innerText='--:--';return}
+  if(currSpd>=3){const h=km/currSpd;$('capEta').innerText=new Date(Date.now()+h*3600000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});bd.innerText='🧭 '+(h*60<1?'< 1':Math.round(h*60))+' min'}else{$('capEta').innerText='--:--';bd.innerText='🧭 En route'}
+}
+updateCap();
+navigator.geolocation.watchPosition(p=>{currGps={lat:p.coords.latitude,lon:p.coords.longitude};const k=(p.coords.speed||0)*3.6,r=Math.round(k);currSpd=k;curHdg=(p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:null;updateCap();document.getElementById('ancLat').innerText=p.coords.latitude.toFixed(5);document.getElementById('ancLon').innerText=p.coords.longitude.toFixed(5);document.getElementById('ancAlt').innerText=p.coords.altitude!==null?Math.round(p.coords.altitude)+' m':'-- m';document.getElementById('ancSpd').innerText=k.toFixed(1)+' km/h';document.getElementById('cSpdDisp').innerText=k.toFixed(1);if(ancOn&&ancPos){const m=Math.round(getDist(ancPos.lat,ancPos.lon,currGps.lat,currGps.lon)*1000);document.getElementById('ancDist').innerText=m+' m';const bx=document.getElementById('ancBox'),bg=document.getElementById('ancBadge');if(m>ancRad){ancAlarm=true;bx.classList.add('alarm');bg.innerText="🚨 SORTIE DE ZONE !"}else{if(ancAlarm&&'vibrate' in navigator)navigator.vibrate(0);ancAlarm=false;bx.classList.remove('alarm');bg.innerText="🔵 ANCRE ACTIVÉE"}}document.getElementById('speed').innerText=r;updateConsoUI(k);updateTemp(p.coords.latitude,p.coords.longitude);if(r>maxSpeed){maxSpeed=r;document.getElementById('maxDisp').innerText=maxSpeed}if(k>=10){spdSum+=k;spdCnt++;document.getElementById('avgDisp').innerText=Math.round(spdSum/spdCnt);if(lastPos&&p.coords.accuracy<40){const d=getDist(lastPos.lat,lastPos.lon,p.coords.latitude,p.coords.longitude);if(d>.002&&d<.5){totDist+=d;document.getElementById('distDisp').innerText=totDist.toFixed(2)+' km'}}lastPos={lat:p.coords.latitude,lon:p.coords.longitude}}else{lastPos=null}if(!mon)return;const diff=k-target,abs=Math.abs(diff),st=document.getElementById('status');if(abs>tol){st.innerText=diff>0?`▲ TROP RAPIDE (+${diff.toFixed(1)} km/h)`:`▼ TROP LENT (${diff.toFixed(1)} km/h)`;if(abs>cut){alertType=null;curExc=0;stopCont();st.innerText+=` (> ${cut})`}else{alertType=diff>0?'fast':'slow';curExc=abs-tol}}else clearAll()},e=>alert("GPS : "+e.message),{enableHighAccuracy:true});
+</script>
+</body>
+</html>
